@@ -18,7 +18,7 @@ namespace Tournament
         int extraHorizontalMargin = 0;
         int leftX = 0;
 
-        List<GridLevel> levels = new List<GridLevel>();
+        
         public TournamentGrid(int totalCount, List<Match> nodes)
         {
             InitializeComponent();  // ДОЛЖЕН быть ПЕРВЫМ!
