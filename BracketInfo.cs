@@ -74,12 +74,12 @@ namespace Tournament
                 bracketSize = 64;
                 perfect = true;
             }
-            int pairedPlayers;
-            int notPairedPlayers;
+            int pairedPlayers = 0;
+            int notPairedPlayers = 0;
             if (!perfect)
             {
-                pairedPlayers = bracketSize * 2 / 3;
-                notPairedPlayers = bracketSize = pairedPlayers;
+                pairedPlayers = (bracketSize * 2) / 3;
+                notPairedPlayers = bracketSize - pairedPlayers;
             }
             else
             {
