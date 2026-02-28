@@ -50,6 +50,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="BracketInfo.cs" />
+    <Compile Include="ByeAllocationMode.cs" />
     <Compile Include="CustomPanel.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -71,6 +72,7 @@
     <Compile Include="TournamentGrid.Designer.cs">
       <DependentUpon>TournamentGrid.cs</DependentUpon>
     </Compile>
+    <Compile Include="Triplet.cs" />
     <Compile Include="Utils.cs" />
     <EmbeddedResource Include="MainForm.resx">
       <DependentUpon>MainForm.cs</DependentUpon>

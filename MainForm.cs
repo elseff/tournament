@@ -16,7 +16,7 @@ namespace Tournament
         public int counter = 0;
         public Dictionary<int, Player> players = new Dictionary<int, Player>();
         public Dictionary<int, Group> groups = new Dictionary<int, Group>();
-
+        public BracketInfo bracketInfo;
         public MainForm()
         {
             InitializeComponent();
@@ -25,7 +25,19 @@ namespace Tournament
         private void Form1_Load(object sender, EventArgs e)
         {
             playerGroupCombobox.SelectedIndex = 0;
-            countPlayersLabel.Text = "0";
+
+            var items = Enum.GetValues(typeof(ByeAllocationMode))
+                            .Cast<ByeAllocationMode>()
+                            .Select(m => new
+                            {
+                                Value = m,
+                                Display = Utils.GetDesc(m)
+                            })
+                            .ToList();
+
+            byeAllocationModeListbox.DataSource = items;
+            byeAllocationModeListbox.DisplayMember = "Display";
+            byeAllocationModeListbox.ValueMember = "Value"; // ← вот это важно!
 
             groups.Add(1, new Group(1, firstGroupListbox));
             groups.Add(2, new Group(2, secondGroupListbox));
@@ -59,11 +71,6 @@ namespace Tournament
             addPlayer(new Player(counter++, 5, "Секрет", false));
         }
 
-        private void updateTotalCount()
-        {
-            countPlayersLabel.Text = players.Count.ToString();
-        }
-
         private void addPlayer(Player player)
         {
             players.Add(player.id, player);
@@ -85,23 +92,21 @@ namespace Tournament
                 players.Remove(p.Value.id);
             }
             groups[groupNumber].clearGroup();
-            updateListBox(allPlayersListbox, players.Values.ToList<Player>()); 
+            updateListBox(allPlayersListbox, players.Values.ToList<Player>());
         }
 
-        private void updateListBox(ListBox listBox, object dataSource)
-        {
-            listBox.DataSource = null;
-            listBox.DataSource = dataSource;
-            updateTotalCount();
-        }
-
-        private List<Match> CreatePairs(BracketInfo bracketInfo)
+        private List<Match> CreatePairs()
         {
             List<Match> pairs = new List<Match>();
 
             var tempGroups = Utils.deepCopy(groups);
 
             if (!bracketInfo.isPerfectBracket)
+            {
+                List<Triplet> triplets = this.createTriplets();
+                Console.WriteLine();
+            }
+            else
             {
 
             }
@@ -125,39 +130,90 @@ namespace Tournament
             return pairs;
         }
 
-        private void createByes(BracketInfo bracketInfo)
+        public List<Triplet> createTriplets()
         {
-            if (bracketInfo == null || bracketInfo.byeCount == 0)
-            {
-                return;
-            }
-            int tempByeCount = bracketInfo.byeCount;
-            int startGroupIndex = 1;
-            Group currentGroup = groups[startGroupIndex];
+            List<Triplet> result = Enumerable.Range(0, bracketInfo.bracketSize / 2)
+                .Select(i => new Triplet())
+                .ToList();
+            List<Player> tempPlayers = Utils.deepCopy(players.Values.ToList<Player>()).OrderByDescending(p => p.group).ToList();
 
-            while (tempByeCount > 0)
+            int tripletIndex = 0;
+            for (int i = 0; i < tempPlayers.Count; i++)
             {
-                currentGroup = groups[startGroupIndex];
-                if (currentGroup.realPlayersCount <= currentGroup.byeCount)
+                Triplet current = result[tripletIndex];
+                Player currentPlayer = tempPlayers[i];
+                if (current.first == null)
                 {
-                    startGroupIndex++;
-                    continue;
+                    current.first = currentPlayer;
                 }
-                addPlayer(new Player(counter++, startGroupIndex, "BYE", true));
-                tempByeCount--;
+                else if (current.second == null)
+                {
+                    if (currentPlayer.isBye)
+                    {
+                        if(current.first!=null && current.first.isBye)
+                        {
+
+                        }
+                    }
+                    else
+                    {
+                        current.second = currentPlayer;
+                    }
+                }
+                
+                
+                //tempPlayers.Remove(currentPlayer);
             }
+
+            return result;
+        }
+
+        private void createByes()
+        {
+            ByeAllocationMode mode = (ByeAllocationMode)byeAllocationModeListbox.SelectedValue;
+            if (mode == ByeAllocationMode.STRONGEST_FIRST)
+            {
+                if (bracketInfo == null || bracketInfo.byeCount == 0)
+                {
+                    return;
+                }
+                int tempByeCount = bracketInfo.byeCount;
+                int startGroupIndex = 1;
+                Group currentGroup = groups[startGroupIndex];
+
+                while (tempByeCount > 0)
+                {
+                    currentGroup = groups[startGroupIndex];
+                    if (currentGroup.realPlayersCount <= currentGroup.byeCount)
+                    {
+                        startGroupIndex++;
+                        continue;
+                    }
+                    addPlayer(new Player(counter++, startGroupIndex, "BYE", true));
+                    tempByeCount--;
+                }
+            }
+        }
+
+        private void updateListBox(ListBox listBox, object dataSource)
+        {
+            listBox.DataSource = null;
+            listBox.DataSource = dataSource;
+            updateTotalCount();
         }
 
         private void UpdateAllListBoxes()
         {
-            foreach (Group group in groups.Values) 
+            foreach (Group group in groups.Values)
             {
                 group.updateListBox();
             }
             updateListBox(allPlayersListbox, players.Values.ToList<Player>());
         }
-
-
+        private void updateTotalCount()
+        {
+            countPlayersLabel.Text = players.Count.ToString();
+        }
 
 
 
@@ -180,7 +236,7 @@ namespace Tournament
         //    | $$  \ $$| $$  | $$   | $$      | $$  | $$  | $$| $$\  $$$      | $$    $$| $$        | $$  | $$    $$| $$\  $$       | $$  | $$| $$  | $$| $$\  $$$| $$  | $$| $$      | $$      | $$  \ $$ /$$  \ $$
         //    | $$$$$$$/|  $$$$$$/   | $$      | $$  |  $$$$$$/| $$ \  $$      |  $$$$$$/| $$$$$$$$ /$$$$$$|  $$$$$$/| $$ \  $$      | $$  | $$| $$  | $$| $$ \  $$| $$$$$$$/| $$$$$$$$| $$$$$$$$| $$  | $$|  $$$$$$/
         //    |_______/  \______/    |__/      |__/   \______/ |__/  \__/       \______/ |________/|______/ \______/ |__/  \__/      |__/  |__/|__/  |__/|__/  \__/|_______/ |________/|________/|__/  |__/ \______/ 
-        
+
 
         private void addPlayerButton_Click(object sender, EventArgs e)
         {
@@ -256,17 +312,24 @@ namespace Tournament
         {
             MessageBox.Show(players.Count.ToString());
 
-            BracketInfo bracketInfo = BracketInfo.convertToBracketInfo(players.Count);
+            bracketInfo = BracketInfo.convertToBracketInfo(players.Count);
             MessageBox.Show(bracketInfo.ToString());
 
-            this.createByes(bracketInfo);
-            var pairs = CreatePairs(bracketInfo);
+            this.createByes();
+            var pairs = CreatePairs();
 
+            ByeAllocationMode mode = (ByeAllocationMode)byeAllocationModeListbox.SelectedValue;
+            MessageBox.Show(mode.ToString());
 
             // ГРУППЫ НЕ ИЗМЕНЯЮТСЯ - НЕ нужно UpdateAllListBoxes()!
             //new TournamentGrid(totalCount, pairs).Show();
             //MessageBox.Show($"Создано {pairs.Count} пар из {totalCount} игроков:\n\n" +
             //               string.Join("\n", pairs.Select((p, i) => $"{i + 1}. ({p.first.id}){p.first.fio} vs ({p.second.id}){p.second.fio}")));
+        }
+
+        private void byeAllocationModeTitleLabel_Click(object sender, EventArgs e)
+        {
+
         }
     }
 }
